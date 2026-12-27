@@ -1,5 +1,20 @@
 package id.ac.uii.finalproject_timhore.ui.pasien
 
+import id.ac.uii.finalproject_timhore.ui.theme.Gerak
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedVisibility
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,7 +49,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -75,6 +89,7 @@ fun BerandaScreen(
     onBukaKonfirmasi: () -> Unit,
     onKonfirmasi: () -> Unit,
     onBukaFotoBlister: () -> Unit,
+    onAmbilFoto: () -> Unit,
     onTutupDialog: () -> Unit,
     onBukaRiwayat: () -> Unit,
     onBukaGejala: () -> Unit,
@@ -145,8 +160,17 @@ fun BerandaScreen(
                         label = "Jadwal Minum OAT",
                         nilai = "${pasien.doseTime} Obat TBC",
                     ) {
-                        if (uiState.sudahMinum) PilStatus("Sudah", nada = Nada.AMAN, ikon = Icons.Rounded.CheckCircle)
-                        else PilStatus("Belum", nada = Nada.PERINGATAN, ikon = Icons.Rounded.Schedule)
+                        // Crossfade: "Belum" memudar menjadi "Sudah" setelah konfirmasi (materi sesi 25).
+                        Crossfade(uiState.sudahMinum, animationSpec = tween(Gerak.singkat), label = "status minum") { sudah ->
+                            if (sudah) PilStatus("Sudah", nada = Nada.AMAN, ikon = Icons.Rounded.CheckCircle)
+                            else PilStatus("Belum", nada = Nada.PERINGATAN, ikon = Icons.Rounded.Schedule)
+                        }
+                    }
+                    AnimatedVisibility(uiState.fotoBlister != null, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                        Column {
+                            Spacer(Modifier.height(Jarak.kecil))
+                            PilStatus("Bukti foto blister tersimpan", nada = Nada.AMAN, ikon = Icons.Rounded.PhotoCamera)
+                        }
                     }
                     Spacer(Modifier.height(Jarak.kecil))
                     UbinInfo(
@@ -262,20 +286,44 @@ fun BerandaScreen(
                         Modifier
                             .fillMaxWidth()
                             .aspectRatio(16f / 9f)
-                            .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium),
+                            .clip(MaterialTheme.shapes.medium)
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            Icons.Rounded.PhotoCamera,
-                            contentDescription = "Area pratinjau kamera",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(Ukuran.avatar)
-                        )
+                        val foto = uiState.fotoBlister?.let { lokasi ->
+                            remember(lokasi) { BitmapFactory.decodeFile(lokasi)?.asImageBitmap() }
+                        }
+                        if (foto != null) {
+                            Image(
+                                foto,
+                                contentDescription = "Foto blister obat hari ini",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            Icon(
+                                Icons.Rounded.PhotoCamera,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(Ukuran.avatar)
+                            )
+                        }
                     }
-                    KotakInfo("Foto bungkus (blister) obat yang sudah kosong sebagai bukti minum obat. Fitur kamera disambungkan pada tahap berikutnya.")
+                    KotakInfo(
+                        if (uiState.fotoBlister != null) "Foto hari ini sudah tersimpan. Ambil ulang bila kurang jelas."
+                        else "Foto bungkus (blister) obat yang sudah kosong sebagai bukti minum obat. " +
+                            "Bila belum dikonfirmasi, dosis hari ini ikut tercatat."
+                    )
                 }
             },
-            confirmButton = { OutlinedButton(onClick = onTutupDialog) { Text("Tutup") } }
+            confirmButton = {
+                Button(onClick = onAmbilFoto) {
+                    Icon(Icons.Rounded.PhotoCamera, contentDescription = null, modifier = Modifier.size(Ukuran.ikonKecil))
+                    Spacer(Modifier.width(Jarak.kecil))
+                    Text(if (uiState.fotoBlister != null) "Ambil Ulang" else "Buka Kamera")
+                }
+            },
+            dismissButton = { TextButton(onClick = onTutupDialog) { Text("Tutup") } }
         )
         null -> Unit
     }
@@ -338,6 +386,7 @@ fun KartuNavigasi(
 private val contohBeranda = BerandaUiState(
     pasien = DataAwal.pasien.first(),
     kontak = DataAwal.kontak,
+    memuat = false,
 )
 
 @PreviewTbCare
@@ -346,7 +395,7 @@ private fun BerandaPreview() {
     FinalProject_TimHoreTheme {
         BerandaScreen(
             uiState = contohBeranda, lebar = WindowWidthSizeClass.Compact,
-            onBukaKonfirmasi = {}, onKonfirmasi = {}, onBukaFotoBlister = {}, onTutupDialog = {},
+            onBukaKonfirmasi = {}, onKonfirmasi = {}, onBukaFotoBlister = {}, onAmbilFoto = {}, onTutupDialog = {},
             onBukaRiwayat = {}, onBukaGejala = {}, onBukaPesan = {}, onHubungi = {}, onBukaEdukasi = {}
         )
     }
@@ -358,7 +407,7 @@ private fun BerandaTabletPreview() {
     FinalProject_TimHoreTheme {
         BerandaScreen(
             uiState = contohBeranda.copy(jamMinumHariIni = "07.05"), lebar = WindowWidthSizeClass.Expanded,
-            onBukaKonfirmasi = {}, onKonfirmasi = {}, onBukaFotoBlister = {}, onTutupDialog = {},
+            onBukaKonfirmasi = {}, onKonfirmasi = {}, onBukaFotoBlister = {}, onAmbilFoto = {}, onTutupDialog = {},
             onBukaRiwayat = {}, onBukaGejala = {}, onBukaPesan = {}, onHubungi = {}, onBukaEdukasi = {}
         )
     }

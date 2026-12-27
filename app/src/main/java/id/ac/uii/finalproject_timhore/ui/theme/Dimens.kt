@@ -33,3 +33,14 @@ object Ukuran {
     /** Lebar maksimum isi agar baris teks tidak terlalu panjang di layar lebar. */
     val lebarIsiMaks = 720.dp
 }
+
+/**
+ * Durasi animasi (materi sesi 25): perubahan kecil cukup 150–300 ms.
+ * Semua animasi memakai angka dari sini agar terasa seragam.
+ */
+object Gerak {
+    /** Muncul/hilang, ganti keadaan layar. */
+    const val singkat = 200
+    /** Perubahan warna atau ukuran yang ingin diperhatikan pengguna. */
+    const val sedang = 300
+}

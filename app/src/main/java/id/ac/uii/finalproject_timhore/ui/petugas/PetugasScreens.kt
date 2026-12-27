@@ -1,5 +1,7 @@
 package id.ac.uii.finalproject_timhore.ui.petugas
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -60,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import id.ac.uii.finalproject_timhore.data.DataAwal
 import id.ac.uii.finalproject_timhore.data.Patient
 import id.ac.uii.finalproject_timhore.ui.components.AvatarInisial
+import id.ac.uii.finalproject_timhore.ui.components.IsiDenganStatus
 import id.ac.uii.finalproject_timhore.ui.components.DaftarBerpusat
 import id.ac.uii.finalproject_timhore.ui.components.JudulBagian
 import id.ac.uii.finalproject_timhore.ui.components.KartuBagian
@@ -140,11 +143,11 @@ fun DaftarPasienScreen(
                 }
                 // Saringan dengan LazyRow berisi FilterChip (materi P10).
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(Jarak.kecil)) {
-                    items(SaringanPasien.entries) { pilihan ->
+                    items(SaringanPasien.entries, key = { it.name }) { pilihan ->
                         FilterChip(
                             selected = uiState.saringan == pilihan,
                             onClick = { onSaringanBerubah(pilihan) },
-                            label = { Text(pilihan.label) }
+                            label = { Text(stringResource(pilihan.label)) }
                         )
                     }
                 }
@@ -155,7 +158,10 @@ fun DaftarPasienScreen(
         }
         // items untuk grid berasal dari paket lazy.grid, berbeda dengan items untuk LazyColumn.
         items(uiState.pasienTampil, key = { it.id }) { pasien ->
-            KartuPasien(pasien, terpilih = pasien.id == idTerpilih, onClick = { onPilihPasien(pasien.id) })
+            // animateItem: kartu bergeser halus saat saringan/pencarian mengubah urutan (materi sesi 25).
+            Box(Modifier.animateItem()) {
+                KartuPasien(pasien, terpilih = pasien.id == idTerpilih, onClick = { onPilihPasien(pasien.id) })
+            }
         }
     }
 }
@@ -395,6 +401,7 @@ fun DetailPasienScreen(
     onTelepon: () -> Unit,
     onKirimPesan: () -> Unit,
     onKembali: () -> Unit,
+    onCobaLagi: () -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -409,7 +416,15 @@ fun DetailPasienScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
-        DetailPasienContent(uiState, onUbahTanda, onTelepon, onKirimPesan, Modifier.padding(padding))
+        IsiDenganStatus(
+            memuat = uiState.memuat,
+            pesanGagal = uiState.pesanGagal,
+            adaData = uiState.pasien != null,
+            onCobaLagi = onCobaLagi,
+            modifier = Modifier.padding(padding),
+        ) {
+            DetailPasienContent(uiState, onUbahTanda, onTelepon, onKirimPesan)
+        }
     }
 }
 
@@ -467,8 +482,8 @@ private fun DetailPasienPreview() {
         DetailPasienContent(
             DetailPasienUiState(
                 pasien = DataAwal.pasien[2],
-                mingguan = DataAwal.trackerPasienAktif,
-                laporan = DataAwal.laporanGejala.filter { it.patientId == "p3" }
+                mingguan = DataAwal.trackerContoh("p3"),
+                laporan = DataAwal.laporanGejala().filter { it.patientId == "p3" }
             ),
             onUbahTanda = {}, onTelepon = {}, onKirimPesan = {}
         )

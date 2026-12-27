@@ -1,5 +1,6 @@
 package id.ac.uii.finalproject_timhore.ui.pasien
 
+import id.ac.uii.finalproject_timhore.ui.Teks
 import id.ac.uii.finalproject_timhore.data.Contact
 import id.ac.uii.finalproject_timhore.data.DayDose
 import id.ac.uii.finalproject_timhore.data.DoseStatus
@@ -16,8 +17,12 @@ data class BerandaUiState(
     val pasien: Patient? = null,
     val kontak: List<Contact> = emptyList(),
     val jamMinumHariIni: String? = null,
+    /** Lokasi file foto blister hari ini (bukti minum), bila ada. */
+    val fotoBlister: String? = null,
     val dialog: DialogBeranda? = null,
-    val pesanInfo: String? = null,
+    val pesanInfo: Teks? = null,
+    val memuat: Boolean = true,
+    val pesanGagal: Teks? = null,
 ) {
     /** Nilai turunan: tidak disimpan terpisah agar tidak mungkin bertentangan dengan jamMinumHariIni. */
     val sudahMinum: Boolean get() = jamMinumHariIni != null
@@ -28,6 +33,8 @@ data class RiwayatUiState(
     val pasien: Patient? = null,
     val mingguan: List<DayDose> = emptyList(),
     val bulanan: List<DoseStatus> = emptyList(),
+    val memuat: Boolean = true,
+    val pesanGagal: Teks? = null,
 ) {
     val jumlahDiminum: Int get() = bulanan.count { it == DoseStatus.DIMINUM }
     val jumlahTerlewat: Int get() = bulanan.count { it == DoseStatus.TERLEWAT }
@@ -45,15 +52,18 @@ data class GejalaUiState(
     val terpilih: Set<String> = emptySet(),
     val catatan: String = "",
     val riwayat: List<SymptomReport> = emptyList(),
-    val pesanKesalahan: String? = null,
-    val pesanInfo: String? = null,
+    val pesanKesalahan: Teks? = null,
+    val pesanInfo: Teks? = null,
+    val memuat: Boolean = true,
+    val sedangMengirim: Boolean = false,
+    val pesanGagal: Teks? = null,
 ) {
     val jumlahTerpilih: Int get() = terpilih.size
     val adaGejalaBahaya: Boolean
         get() = opsi.any { it.id in terpilih && it.severity == SymptomSeverity.BAHAYA }
     val catatanTerlaluPanjang: Boolean get() = catatan.length > MAKS_CATATAN
     val penghitungCatatan: String get() = "${catatan.length}/$MAKS_CATATAN"
-    val bisaKirim: Boolean get() = terpilih.isNotEmpty() && !catatanTerlaluPanjang
+    val bisaKirim: Boolean get() = terpilih.isNotEmpty() && !catatanTerlaluPanjang && !sedangMengirim
 
     companion object {
         const val MAKS_CATATAN = 200

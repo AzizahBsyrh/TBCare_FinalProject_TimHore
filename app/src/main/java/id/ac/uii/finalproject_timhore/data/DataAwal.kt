@@ -1,8 +1,9 @@
 package id.ac.uii.finalproject_timhore.data
 
 /**
- * Data contoh (dummy) selama backend belum ada.
- * Hanya dibaca oleh TbCareRepositoryMemori dan oleh preview/test, tidak oleh layar.
+ * Data contoh. Isinya sama dengan data demo di Supabase (fungsi reset_data_demo).
+ * Dibaca oleh TbCareRepositoryMemori, preview, dan unit test. Opsi gejala, template pesan,
+ * kontak, dan topik edukasi adalah konten tetap aplikasi, jadi juga dibaca oleh repository Room.
  */
 object DataAwal {
 
@@ -10,67 +11,91 @@ object DataAwal {
     const val NAMA_PMO = "Ibu Siti"
     const val NAMA_PETUGAS = "Bidan Rina, S.Tr.Keb"
 
-    val pasien = listOf(
-        Patient(
+    /** Akun demo yang sama dengan di Supabase (kata sandi semua akun: 1234). */
+    const val SANDI_DEMO = "1234"
+    const val HP_PASIEN_DEMO = "081234567890"
+    const val HP_PMO_DEMO = "081200001111"
+    const val EMAIL_PETUGAS_DEMO = "rina@puskesmas.id"
+
+    /** Profil pasien contoh. Tanggal mulai dihitung mundur dari [hariIni] agar hari ke- selalu sama. */
+    fun profilPasien(hariIni: String = tanggalHariIni()) = listOf(
+        ProfilPasien(
             id = "p1", name = "Agus Santoso", tbId = "#TB-MLT-2023-0", age = 42, gender = "Laki-laki",
             phone = "0812-3456-7890", address = "Jl. Melati No. 12, Sleman", puskesmas = "Puskesmas Melati",
-            phase = TreatmentPhase.LANJUTAN, treatmentDay = 45, regimen = "2 KDT (Isoniazid & Rifampisin)",
-            doseTime = "07.00", pillStockDays = 12, takenLast7 = 6, adherencePercent = 86, missedDoses = 1,
-            streakDays = 45, lastSymptom = "Pusing ringan & urine kemerahan", risk = RiskLevel.SEDANG,
+            tanggalMulai = geserTanggal(hariIni, -89), regimen = "2 KDT (Isoniazid & Rifampisin)",
+            doseTime = "07.00", pillStockDays = 12, lastSymptom = "Pusing ringan & urine kemerahan",
             pmoName = "Ibu Siti",
         ),
-        Patient(
+        ProfilPasien(
             id = "p2", name = "Sri Wahyuni", tbId = "#TB-MLT-2023-1", age = 35, gender = "Perempuan",
             phone = "0813-1111-2222", address = "Jl. Kenanga No. 4, Sleman", puskesmas = "Puskesmas Melati",
-            phase = TreatmentPhase.INTENSIF, treatmentDay = 20, regimen = "4 KDT (RHZE)",
-            doseTime = "06.30", pillStockDays = 9, takenLast7 = 7, adherencePercent = 100, missedDoses = 0,
-            streakDays = 20, lastSymptom = "Mual ringan", risk = RiskLevel.RENDAH, pmoName = "Pak Budi",
+            tanggalMulai = geserTanggal(hariIni, -19), regimen = "4 KDT (RHZE)",
+            doseTime = "06.30", pillStockDays = 9, lastSymptom = "Mual ringan", pmoName = "Pak Budi",
         ),
-        Patient(
+        ProfilPasien(
             id = "p3", name = "Dedi Kurniawan", tbId = "#TB-MLT-2023-2", age = 51, gender = "Laki-laki",
             phone = "0857-3333-4444", address = "Jl. Anggrek No. 9, Sleman", puskesmas = "Puskesmas Melati",
-            phase = TreatmentPhase.INTENSIF, treatmentDay = 33, regimen = "4 KDT (RHZE)",
-            doseTime = "07.30", pillStockDays = 3, takenLast7 = 3, adherencePercent = 43, missedDoses = 4,
-            streakDays = 0, lastSymptom = "Kulit & mata menguning", risk = RiskLevel.TINGGI,
+            tanggalMulai = geserTanggal(hariIni, -32), regimen = "4 KDT (RHZE)",
+            doseTime = "07.30", pillStockDays = 3, lastSymptom = "Kulit & mata menguning",
             pmoName = "Ibu Ani", needsContact = true,
         ),
-        Patient(
+        ProfilPasien(
             id = "p4", name = "Rahmat Hidayat", tbId = "#TB-MLT-2023-3", age = 28, gender = "Laki-laki",
             phone = "0821-5555-6666", address = "Jl. Mawar No. 21, Sleman", puskesmas = "Puskesmas Melati",
-            phase = TreatmentPhase.LANJUTAN, treatmentDay = 120, regimen = "2 KDT (Isoniazid & Rifampisin)",
-            doseTime = "20.00", pillStockDays = 15, takenLast7 = 5, adherencePercent = 71, missedDoses = 2,
-            streakDays = 2, lastSymptom = "Kesemutan di kaki", risk = RiskLevel.SEDANG, pmoName = "Ibu Lastri",
+            tanggalMulai = geserTanggal(hariIni, -119), regimen = "2 KDT (Isoniazid & Rifampisin)",
+            doseTime = "20.00", pillStockDays = 15, lastSymptom = "Kesemutan di kaki", pmoName = "Ibu Lastri",
         ),
-        Patient(
+        ProfilPasien(
             id = "p5", name = "Nur Aini", tbId = "#TB-MLT-2023-4", age = 23, gender = "Perempuan",
             phone = "0819-7777-8888", address = "Jl. Dahlia No. 2, Sleman", puskesmas = "Puskesmas Melati",
-            phase = TreatmentPhase.LANJUTAN, treatmentDay = 160, regimen = "2 KDT (Isoniazid & Rifampisin)",
-            doseTime = "07.00", pillStockDays = 20, takenLast7 = 7, adherencePercent = 100, missedDoses = 0,
-            streakDays = 160, lastSymptom = "Tidak ada keluhan", risk = RiskLevel.RENDAH, pmoName = "Pak Joko",
+            tanggalMulai = geserTanggal(hariIni, -159), regimen = "2 KDT (Isoniazid & Rifampisin)",
+            doseTime = "07.00", pillStockDays = 20, lastSymptom = "Tidak ada keluhan", pmoName = "Pak Joko",
         ),
-        Patient(
+        ProfilPasien(
             id = "p6", name = "Bambang Purnomo", tbId = "#TB-MLT-2023-5", age = 60, gender = "Laki-laki",
             phone = "0878-9999-0000", address = "Jl. Cempaka No. 7, Sleman", puskesmas = "Puskesmas Melati",
-            phase = TreatmentPhase.INTENSIF, treatmentDay = 10, regimen = "4 KDT (RHZE)",
-            doseTime = "08.00", pillStockDays = 4, takenLast7 = 4, adherencePercent = 57, missedDoses = 3,
-            streakDays = 1, lastSymptom = "Sesak napas", risk = RiskLevel.TINGGI, pmoName = "Ibu Wati",
+            tanggalMulai = geserTanggal(hariIni, -9), regimen = "4 KDT (RHZE)",
+            doseTime = "08.00", pillStockDays = 4, lastSymptom = "Sesak napas", pmoName = "Ibu Wati",
         ),
     )
 
-    /** Tracker pasien aktif untuk Sen–Sab; hari ini (Min) ditambahkan repository sesuai status konfirmasi. */
-    val trackerPasienAktif = listOf(
-        DayDose("Sen", "07.15", DoseStatus.DIMINUM),
-        DayDose("Sel", null, DoseStatus.TERLEWAT),
-        DayDose("Rab", "07.05", DoseStatus.DIMINUM),
-        DayDose("Kam", "07.10", DoseStatus.DIMINUM),
-        DayDose("Jum", "07.30", DoseStatus.DIMINUM),
-        DayDose("Sab", "07.12", DoseStatus.DIMINUM),
+    /** Hari terlewat tiap pasien, dihitung mundur dari hari ini (1 = kemarin). Sama dengan seed Supabase. */
+    private val hariTerlewat = mapOf(
+        "p1" to setOf(5, 18, 25),
+        "p2" to emptySet(),
+        "p3" to setOf(1, 2, 4, 6, 12, 15),
+        "p4" to setOf(3, 6, 20),
+        "p5" to emptySet(),
+        "p6" to setOf(1, 3, 5),
     )
 
-    val namaHari = listOf("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
+    /** Catatan dosis 30 hari terakhir sampai kemarin. */
+    fun dosisAwal(hariIni: String = tanggalHariIni()): List<CatatanDosis> =
+        profilPasien(hariIni).flatMap { p ->
+            (1..30)
+                .filter { it !in hariTerlewat[p.id].orEmpty() }
+                .map { geserTanggal(hariIni, -it) }
+                .filter { selisihHari(p.tanggalMulai, it) >= 0 }
+                .map { CatatanDosis("${p.id}_$it", p.id, it, p.doseTime) }
+        }
 
-    /** Hari ke berapa (0..29) dalam 30 hari terakhir yang terlewat. */
-    val hariTerlewatBulanIni = setOf(4, 17, 24)
+    /** Pasien contoh dalam bentuk siap tampil (untuk preview). */
+    val pasien: List<Patient>
+        get() {
+            val hariIni = tanggalHariIni()
+            val dosis = dosisAwal(hariIni)
+            return profilPasien(hariIni).map { Kepatuhan.buatPatient(it, dosis, hariIni) }
+        }
+
+    /** Tracker 7 hari contoh (untuk preview). */
+    fun trackerContoh(pasienId: String = ID_PASIEN_AKTIF): List<DayDose> =
+        Kepatuhan.trackerMingguan(dosisAwal().filter { it.pasienId == pasienId }, tanggalHariIni())
+
+    /** Kalender 30 hari contoh (untuk preview). */
+    fun bulananContoh(pasienId: String = ID_PASIEN_AKTIF): List<DoseStatus> =
+        Kepatuhan.riwayatBulanan(dosisAwal().filter { it.pasienId == pasienId }, tanggalHariIni())
+
+    private const val JAM = 60L * 60 * 1000
 
     val opsiGejala = listOf(
         SymptomOption("mual", "Mual", "Sensasi perut tidak nyaman atau mual ringan", SymptomSeverity.WAJAR,
@@ -91,18 +116,18 @@ object DataAwal {
             "Bisa terkait obat Etambutol. Segera periksakan ke puskesmas."),
     )
 
-    val laporanGejala = listOf(
-        SymptomReport("r1", "p1", "Hari ini, 08.30", listOf("Pusing", "Urine Kemerahan"),
+    fun laporanGejala(sekarang: Long = System.currentTimeMillis()) = listOf(
+        SymptomReport("r1", "p1", sekarang - 2 * JAM, listOf("Pusing", "Urine Kemerahan"),
             "Keluhan pusing ringan dan urine kemerahan", SymptomSeverity.WAJAR),
-        SymptomReport("r2", "p3", "Hari ini, 07.10", listOf("Kulit / Mata Kuning"),
+        SymptomReport("r2", "p3", sekarang - 3 * JAM, listOf("Kulit / Mata Kuning"),
             "Mata terlihat kuning sejak kemarin", SymptomSeverity.BAHAYA),
-        SymptomReport("r3", "p6", "Kemarin, 19.45", listOf("Sesak Napas Berat"),
+        SymptomReport("r3", "p6", sekarang - 20 * JAM, listOf("Sesak Napas Berat"),
             "Sesak saat naik tangga", SymptomSeverity.BAHAYA),
-        SymptomReport("r4", "p4", "Kemarin, 10.00", listOf("Kesemutan"),
+        SymptomReport("r4", "p4", sekarang - 26 * JAM, listOf("Kesemutan"),
             "Kaki sering kebas", SymptomSeverity.PANTAU),
-        SymptomReport("r5", "p2", "2 hari lalu", listOf("Mual"),
+        SymptomReport("r5", "p2", sekarang - 50 * JAM, listOf("Mual"),
             "Mual setelah minum obat pagi", SymptomSeverity.WAJAR),
-        SymptomReport("r6", "p1", "10 Nov", listOf("Mual"),
+        SymptomReport("r6", "p1", sekarang - 9 * 24 * JAM, listOf("Mual"),
             "Mual ringan setelah sarapan", SymptomSeverity.WAJAR),
     )
 
@@ -113,13 +138,13 @@ object DataAwal {
         "Bangga sama kamu, terus lanjutkan sampai sembuh!",
     )
 
-    val pesan = listOf(
-        ChatMessage("m1", "p1", NAMA_PMO, UserRole.PMO, "Pagi Pak, jangan lupa obatnya jam 7 ya 😊", "06.45"),
-        ChatMessage("m2", "p1", "Agus Santoso", UserRole.PASIEN, "Siap Bu, sudah saya siapkan.", "06.50"),
+    fun pesan(sekarang: Long = System.currentTimeMillis()) = listOf(
+        ChatMessage("m1", "p1", NAMA_PMO, UserRole.PMO, "Pagi Pak, jangan lupa obatnya jam 7 ya 😊", sekarang - 5 * JAM),
+        ChatMessage("m2", "p1", "Agus Santoso", UserRole.PASIEN, "Siap Bu, sudah saya siapkan.", sekarang - 5 * JAM + 300_000),
         ChatMessage("m3", "p1", NAMA_PETUGAS, UserRole.PETUGAS,
-            "Pak Agus, urine kemerahan itu wajar karena Rifampisin. Tetap lanjutkan obatnya ya.", "09.10"),
+            "Pak Agus, urine kemerahan itu wajar karena Rifampisin. Tetap lanjutkan obatnya ya.", sekarang - 2 * JAM),
         ChatMessage("m4", "p3", NAMA_PETUGAS, UserRole.PETUGAS,
-            "Pak Dedi, mohon datang ke puskesmas hari ini untuk cek fungsi hati.", "08.00"),
+            "Pak Dedi, mohon datang ke puskesmas hari ini untuk cek fungsi hati.", sekarang - 3 * JAM),
     )
 
     val kontak = listOf(
@@ -127,16 +152,15 @@ object DataAwal {
         Contact(NAMA_PETUGAS, "Nakes TB Puskesmas Melati", "0274-123456"),
     )
 
-    val notifikasi = listOf(
-        AppNotification("n1", "Waktunya minum obat", "Jadwal OAT pukul 07.00. Jangan lupa konfirmasi ya!", "06.55", NotificationType.DOSIS, UserRole.PASIEN),
-        AppNotification("n2", "Pesan dari Ibu Siti", "Pagi Pak, jangan lupa obatnya jam 7 ya 😊", "06.45", NotificationType.PESAN, UserRole.PASIEN),
-        AppNotification("n3", "Stok obat menipis", "Sisa obat 12 hari. Jadwalkan ambil obat ke puskesmas.", "Kemarin", NotificationType.SISTEM, UserRole.PASIEN, isRead = true),
-        AppNotification("n4", "Dosis terlewat", "Agus belum mengonfirmasi minum obat hari Selasa, 15 Nov.", "15 Nov", NotificationType.DOSIS, UserRole.PMO),
-        AppNotification("n5", "Laporan gejala baru", "Agus melaporkan pusing ringan dan urine kemerahan.", "08.30", NotificationType.GEJALA, UserRole.PMO),
-        AppNotification("n6", "Agus sudah minum obat", "Dikonfirmasi pukul 07.12 hari Sabtu.", "Sab", NotificationType.DOSIS, UserRole.PMO, isRead = true),
-        AppNotification("n7", "Gejala berbahaya", "Dedi Kurniawan melaporkan kulit & mata menguning.", "07.10", NotificationType.GEJALA, UserRole.PETUGAS),
-        AppNotification("n8", "Risiko putus obat", "Bambang Purnomo melewatkan 3 dosis minggu ini.", "Kemarin", NotificationType.DOSIS, UserRole.PETUGAS),
-        AppNotification("n9", "Stok obat pasien menipis", "Dedi Kurniawan: sisa obat 3 hari.", "Kemarin", NotificationType.SISTEM, UserRole.PETUGAS, isRead = true),
+    fun notifikasi(sekarang: Long = System.currentTimeMillis()) = listOf(
+        AppNotification("n1", "Waktunya minum obat", "Jadwal OAT pukul 07.00. Jangan lupa konfirmasi ya!", sekarang - 6 * JAM, NotificationType.DOSIS, UserRole.PASIEN, "p1"),
+        AppNotification("n2", "Pesan dari Ibu Siti", "Pagi Pak, jangan lupa obatnya jam 7 ya 😊", sekarang - 5 * JAM, NotificationType.PESAN, UserRole.PASIEN, "p1"),
+        AppNotification("n3", "Stok obat menipis", "Sisa obat 12 hari. Jadwalkan ambil obat ke puskesmas.", sekarang - 24 * JAM, NotificationType.SISTEM, UserRole.PASIEN, "p1", isRead = true),
+        AppNotification("n4", "Dosis terlewat", "Agus belum mengonfirmasi minum obat 5 hari lalu.", sekarang - 5 * 24 * JAM, NotificationType.DOSIS, UserRole.PMO, "p1"),
+        AppNotification("n5", "Laporan gejala baru", "Agus melaporkan pusing ringan dan urine kemerahan.", sekarang - 2 * JAM, NotificationType.GEJALA, UserRole.PMO, "p1"),
+        AppNotification("n7", "Gejala berbahaya", "Dedi Kurniawan melaporkan kulit & mata menguning.", sekarang - 3 * JAM, NotificationType.GEJALA, UserRole.PETUGAS, "p3"),
+        AppNotification("n8", "Risiko putus obat", "Bambang Purnomo melewatkan 3 dosis minggu ini.", sekarang - 24 * JAM, NotificationType.DOSIS, UserRole.PETUGAS, "p6"),
+        AppNotification("n9", "Stok obat pasien menipis", "Dedi Kurniawan: sisa obat 3 hari.", sekarang - 24 * JAM, NotificationType.SISTEM, UserRole.PETUGAS, "p3", isRead = true),
     )
 
     val topikEdukasi = listOf(

@@ -1,48 +1,62 @@
 package id.ac.uii.finalproject_timhore.ui.pmo
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import id.ac.uii.finalproject_timhore.ui.Teks
+import id.ac.uii.finalproject_timhore.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import id.ac.uii.finalproject_timhore.data.TbCareRepository
 import id.ac.uii.finalproject_timhore.data.UserRole
-import id.ac.uii.finalproject_timhore.data.jamSekarang
+import id.ac.uii.finalproject_timhore.ui.cobaSinkronkan
 import id.ac.uii.finalproject_timhore.ui.repositoryTbCare
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
-class DashboardPmoViewModel(
-    private val repository: TbCareRepository,
-    private val jam: () -> String = ::jamSekarang,
-) : ViewModel() {
+/** Dashboard PMO: mengamati konfirmasi minum & gejala pasien dampingan dari server bersama. */
+class DashboardPmoViewModel(private val repository: TbCareRepository) : ViewModel() {
 
-    var uiState by mutableStateOf(bacaState())
-        private set
+    private val _uiState = MutableStateFlow(DashboardPmoUiState(template = repository.ambilTemplatePesan()))
+    val uiState: StateFlow<DashboardPmoUiState> = _uiState.asStateFlow()
 
-    private fun bacaState(pesanInfo: String? = null): DashboardPmoUiState {
-        val id = repository.idPasienAktif()
-        return DashboardPmoUiState(
-            pasien = repository.ambilPasien(id),
-            mingguan = repository.ambilTrackerMingguan(id),
-            laporanTerbaru = repository.ambilLaporanGejala(id).firstOrNull(),
-            template = repository.ambilTemplatePesan(),
-            pesanInfo = pesanInfo,
-        )
+    init {
+        viewModelScope.launch {
+            val id = repository.idPasienAktif()
+            combine(
+                repository.pantauPasien(id),
+                repository.pantauTrackerMingguan(id),
+                repository.pantauLaporanGejala(id),
+            ) { pasien, mingguan, laporan -> Triple(pasien, mingguan, laporan.firstOrNull()) }
+                .collect { (pasien, mingguan, terbaru) ->
+                    _uiState.update { it.copy(pasien = pasien, mingguan = mingguan, laporanTerbaru = terbaru) }
+                }
+        }
+        muatUlang()
     }
 
     fun muatUlang() {
-        uiState = bacaState(uiState.pesanInfo)
+        viewModelScope.launch {
+            _uiState.update { it.copy(memuat = true, pesanGagal = null) }
+            val gagal = repository.cobaSinkronkan()
+            _uiState.update { it.copy(memuat = false, pesanGagal = gagal) }
+        }
     }
 
     fun kirimTemplate(template: String) {
-        val pasien = uiState.pasien ?: return
-        repository.kirimPesan(pasien.id, template, UserRole.PMO, jam())
-        uiState = bacaState(pesanInfo = "Pesan semangat terkirim 💚")
+        val pasien = _uiState.value.pasien ?: return
+        viewModelScope.launch {
+            repository.kirimPesan(pasien.id, template, UserRole.PMO)
+            _uiState.update { it.copy(pesanInfo = Teks(R.string.semangat_terkirim)) }
+        }
     }
 
     fun onPesanInfoDitampilkan() {
-        uiState = uiState.copy(pesanInfo = null)
+        _uiState.update { it.copy(pesanInfo = null) }
     }
 
     companion object {

@@ -10,3 +10,6 @@
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
+# DTO Supabase dibaca kotlinx.serialization (serializer dibuat saat kompilasi, tanpa refleksi), dan
+# interface Retrofit dibaca lewat refleksi. Paket remote dipertahankan utuh agar aman bila R8 dinyalakan.
+-keep class id.ac.uii.finalproject_timhore.data.remote.** { *; }

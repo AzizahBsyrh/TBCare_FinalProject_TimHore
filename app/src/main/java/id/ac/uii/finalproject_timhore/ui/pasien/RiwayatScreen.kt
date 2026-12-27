@@ -206,8 +206,8 @@ private fun RiwayatPreview() {
         RiwayatScreen(
             uiState = RiwayatUiState(
                 pasien = DataAwal.pasien.first(),
-                mingguan = DataAwal.trackerPasienAktif,
-                bulanan = List(30) { if (it in DataAwal.hariTerlewatBulanIni) DoseStatus.TERLEWAT else DoseStatus.DIMINUM },
+                mingguan = DataAwal.trackerContoh(),
+                bulanan = DataAwal.bulananContoh(),
             ),
             lebar = WindowWidthSizeClass.Compact
         )

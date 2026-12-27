@@ -179,7 +179,7 @@ fun DashboardPmoScreen(
                         horizontalArrangement = Arrangement.spacedBy(Jarak.kecil),
                         contentPadding = PaddingValues(end = Jarak.sedang)
                     ) {
-                        items(uiState.template) { template ->
+                        items(uiState.template, key = { it }) { template ->
                             AssistChip(onClick = { onKirimTemplate(template) }, label = { Text(template) })
                         }
                     }
@@ -192,8 +192,8 @@ fun DashboardPmoScreen(
 
 private val contohDashboard = DashboardPmoUiState(
     pasien = DataAwal.pasien.first(),
-    mingguan = DataAwal.trackerPasienAktif + DataAwal.trackerPasienAktif.first().copy(dayLabel = "Min"),
-    laporanTerbaru = DataAwal.laporanGejala.first(),
+    mingguan = DataAwal.trackerContoh(),
+    laporanTerbaru = DataAwal.laporanGejala().first(),
     template = DataAwal.templatePesan,
 )
 

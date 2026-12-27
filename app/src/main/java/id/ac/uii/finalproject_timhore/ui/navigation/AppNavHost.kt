@@ -1,5 +1,9 @@
 package id.ac.uii.finalproject_timhore.ui.navigation
 
+import id.ac.uii.finalproject_timhore.ui.resourcesSaatIni
+import id.ac.uii.finalproject_timhore.ui.tampil
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
@@ -18,12 +22,14 @@ import id.ac.uii.finalproject_timhore.ui.auth.LoginViewModel
 import id.ac.uii.finalproject_timhore.ui.auth.RegisterScreen
 import id.ac.uii.finalproject_timhore.ui.auth.RegisterViewModel
 import id.ac.uii.finalproject_timhore.ui.auth.SplashScreen
+import id.ac.uii.finalproject_timhore.ui.auth.SplashViewModel
 import id.ac.uii.finalproject_timhore.ui.bersama.ChatScreen
 import id.ac.uii.finalproject_timhore.ui.bersama.ChatViewModel
 import id.ac.uii.finalproject_timhore.ui.bersama.EdukasiScreen
 import id.ac.uii.finalproject_timhore.ui.bersama.EdukasiViewModel
 import id.ac.uii.finalproject_timhore.ui.bersama.NotifikasiScreen
 import id.ac.uii.finalproject_timhore.ui.bersama.NotifikasiViewModel
+import id.ac.uii.finalproject_timhore.ui.components.rememberPembukaTelepon
 import id.ac.uii.finalproject_timhore.ui.pasien.PasienApp
 import id.ac.uii.finalproject_timhore.ui.petugas.DetailPasienScreen
 import id.ac.uii.finalproject_timhore.ui.petugas.DetailPasienViewModel
@@ -44,44 +50,57 @@ fun AppNavHost(
         navController.navigate(Routes.LOGIN) { popUpTo(0) { inclusive = true } }
     }
     val bukaNotifikasi: () -> Unit = { navController.navigate(Routes.NOTIFICATIONS) }
+    val halamanPeran: (UserRole) -> String = { peran ->
+        when (peran) {
+            UserRole.PASIEN -> Routes.PASIEN_MAIN
+            UserRole.PMO -> Routes.PMO_MAIN
+            UserRole.PETUGAS -> Routes.PETUGAS_MAIN
+        }
+    }
 
     NavHost(navController = navController, startDestination = Routes.SPLASH) {
         composable(Routes.SPLASH) {
-            SplashScreen(onSelesai = {
-                navController.navigate(Routes.LOGIN) { popUpTo(Routes.SPLASH) { inclusive = true } }
-            })
+            val vm: SplashViewModel = viewModel(factory = SplashViewModel.Factory)
+            val uiState by vm.uiState.collectAsStateWithLifecycle()
+            // Sesi tersimpan di Room -> langsung ke halaman peran; tanpa sesi -> layar Masuk.
+            LaunchedEffect(uiState.selesai) {
+                if (uiState.selesai) {
+                    val tujuan = uiState.peranTersimpan?.let(halamanPeran) ?: Routes.LOGIN
+                    navController.navigate(tujuan) { popUpTo(Routes.SPLASH) { inclusive = true } }
+                }
+            }
+            SplashScreen()
         }
 
         composable(Routes.LOGIN) {
             val vm: LoginViewModel = viewModel(factory = LoginViewModel.Factory)
+            val uiState by vm.uiState.collectAsStateWithLifecycle()
+            val peranBerhasil = uiState.berhasilSebagai
+            LaunchedEffect(peranBerhasil) {
+                if (peranBerhasil != null) {
+                    vm.onPerpindahanSelesai()
+                    navController.navigate(halamanPeran(peranBerhasil)) { popUpTo(Routes.LOGIN) { inclusive = true } }
+                }
+            }
             LoginScreen(
-                uiState = vm.uiState,
+                uiState = uiState,
                 onPeranBerubah = vm::onPeranBerubah,
                 onIdentitasBerubah = vm::onIdentitasBerubah,
                 onKataSandiBerubah = vm::onKataSandiBerubah,
                 onTampilkanSandiDiubah = vm::onTampilkanSandiDiubah,
-                onMasuk = {
-                    val peran = vm.masuk()
-                    if (peran != null) {
-                        val tujuan = when (peran) {
-                            UserRole.PASIEN -> Routes.PASIEN_MAIN
-                            UserRole.PMO -> Routes.PMO_MAIN
-                            UserRole.PETUGAS -> Routes.PETUGAS_MAIN
-                        }
-                        navController.navigate(tujuan) { popUpTo(Routes.LOGIN) { inclusive = true } }
-                    }
-                },
+                onMasuk = vm::masuk,
                 onDaftar = { navController.navigate(Routes.REGISTER) }
             )
         }
 
         composable(Routes.REGISTER) {
             val vm: RegisterViewModel = viewModel(factory = RegisterViewModel.Factory)
-            LaunchedEffect(vm.uiState.berhasil) {
-                if (vm.uiState.berhasil) navController.popBackStack()
+            val uiState by vm.uiState.collectAsStateWithLifecycle()
+            LaunchedEffect(uiState.berhasil) {
+                if (uiState.berhasil) navController.popBackStack()
             }
             RegisterScreen(
-                uiState = vm.uiState,
+                uiState = uiState,
                 onNamaBerubah = vm::onNamaBerubah,
                 onNomorHpBerubah = vm::onNomorHpBerubah,
                 onIdTbBerubah = vm::onIdTbBerubah,
@@ -115,16 +134,19 @@ fun AppNavHost(
 
         composable(Routes.NOTIFICATIONS) {
             val vm: NotifikasiViewModel = viewModel(factory = NotifikasiViewModel.Factory)
+            val uiState by vm.uiState.collectAsStateWithLifecycle()
             NotifikasiScreen(
-                uiState = vm.uiState,
+                uiState = uiState,
                 onTandaiSemuaDibaca = vm::tandaiSemuaDibaca,
-                onKembali = { navController.popBackStack() }
+                onKembali = { navController.popBackStack() },
+                onCobaLagi = vm::muatUlang,
             )
         }
 
         composable(Routes.EDUCATION) {
             val vm: EdukasiViewModel = viewModel(factory = EdukasiViewModel.Factory)
-            EdukasiScreen(uiState = vm.uiState, onKembali = { navController.popBackStack() })
+            val uiState by vm.uiState.collectAsStateWithLifecycle()
+            EdukasiScreen(uiState = uiState, onKembali = { navController.popBackStack() })
         }
 
         composable(
@@ -133,21 +155,25 @@ fun AppNavHost(
         ) { entry ->
             val id = entry.arguments?.getString(Routes.ARG_PATIENT_ID).orEmpty()
             val vm: DetailPasienViewModel = viewModel(factory = DetailPasienViewModel.factory(id))
+            val uiState by vm.uiState.collectAsStateWithLifecycle()
             val snackbar = remember { SnackbarHostState() }
-            val pesanInfo = vm.uiState.pesanInfo
+            val telepon = rememberPembukaTelepon(onGagal = vm::tampilkanPesan)
+            val resources = resourcesSaatIni()
+            val pesanInfo = uiState.pesanInfo
             LaunchedEffect(pesanInfo) {
                 if (pesanInfo != null) {
-                    snackbar.showSnackbar(pesanInfo)
+                    snackbar.showSnackbar(pesanInfo.tampil(resources))
                     vm.onPesanInfoDitampilkan()
                 }
             }
             DetailPasienScreen(
-                uiState = vm.uiState,
+                uiState = uiState,
                 snackbarHostState = snackbar,
                 onUbahTanda = vm::ubahTandaPerluDihubungi,
-                onTelepon = vm::onTelepon,
+                onTelepon = { uiState.pasien?.let { telepon(it.phone) } },
                 onKirimPesan = { navController.navigate(Routes.chat(id)) },
-                onKembali = { navController.popBackStack() }
+                onKembali = { navController.popBackStack() },
+                onCobaLagi = vm::muatUlang,
             )
         }
 
@@ -157,12 +183,14 @@ fun AppNavHost(
         ) { entry ->
             val id = entry.arguments?.getString(Routes.ARG_PATIENT_ID).orEmpty()
             val vm: ChatViewModel = viewModel(factory = ChatViewModel.factory(id))
+            val uiState by vm.uiState.collectAsStateWithLifecycle()
             ChatScreen(
-                uiState = vm.uiState,
+                uiState = uiState,
                 onDrafBerubah = vm::onDrafBerubah,
                 onTemplateDipilih = vm::onTemplateDipilih,
                 onKirim = vm::kirim,
-                onKembali = { navController.popBackStack() }
+                onKembali = { navController.popBackStack() },
+                onCobaLagi = vm::muatUlang,
             )
         }
     }

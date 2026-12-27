@@ -1,3 +1,77 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">TBCare</string>
+
+    <!-- Teks yang disusun ViewModel. ViewModel hanya menyimpan id-nya (kelas ui.Teks), kalimatnya
+         dibaca di composable dengan stringResource (materi sesi 12: ViewModel tanpa Context). -->
+
+    <!-- Data apa adanya (nama, nomor HP) yang ikut dalam daftar berisi Teks. -->
+    <string name="teks_apa_adanya" translatable="false">%1$s</string>
+
+    <!-- Umum: keadaan gagal (ViewModelHelper.pesanGagal) -->
+    <string name="gagal_memuat">Gagal memuat data terbaru. Periksa koneksi internet lalu coba lagi.</string>
+    <string name="gagal_server_bermasalah">Server sedang bermasalah (kode %1$d). Coba lagi beberapa saat lagi.</string>
+    <string name="gagal_server_menolak">Server menolak permintaan (kode %1$d). Hubungi petugas bila terus terjadi.</string>
+    <string name="telepon_tidak_ada">Tidak ada aplikasi telepon. Silakan hubungi %1$s secara manual.</string>
+
+    <!-- Masuk & Daftar -->
+    <string name="label_nomor_hp">Nomor HP</string>
+    <string name="label_nip_email">NIP / Email</string>
+    <string name="login_belum_diisi">%1$s belum diisi.</string>
+    <!-- Bahasa Indonesia tidak mengenal bentuk jamak untuk "karakter", jadi plurals tidak diperlukan. -->
+    <string name="sandi_minimal" tools:ignore="PluralsCandidate">Kata sandi minimal %1$d karakter.</string>
+    <string name="login_salah">%1$s atau kata sandi salah.</string>
+    <string name="login_tidak_terhubung">Tidak dapat terhubung ke server. Periksa internet lalu coba lagi.</string>
+    <string name="login_ditolak">Server menolak permintaan masuk. Coba lagi nanti.</string>
+    <string name="daftar_nama_kosong">Nama lengkap belum diisi.</string>
+    <string name="daftar_hp_pendek">Nomor HP minimal 10 digit.</string>
+    <string name="daftar_idtb_kosong">ID TB belum diisi.</string>
+    <string name="daftar_belum_setuju">Centang persetujuan terlebih dahulu.</string>
+    <string name="daftar_hp_terdaftar">Nomor HP ini sudah terdaftar. Silakan masuk.</string>
+    <string name="daftar_tidak_terhubung">Tidak dapat terhubung ke server. Coba lagi.</string>
+    <string name="daftar_ditolak">Server menolak pendaftaran. Periksa data lalu coba lagi.</string>
+
+    <!-- Pasien -->
+    <string name="dosis_tercatat">Hebat! Dosis hari ini tercatat. 🎉</string>
+    <string name="foto_tersimpan_bukti">Foto blister tersimpan sebagai bukti.</string>
+    <string name="foto_tersimpan_dosis">Foto tersimpan &amp; dosis hari ini tercatat. 🎉</string>
+    <string name="kamera_tidak_ada">Kamera tidak tersedia di perangkat ini.</string>
+    <string name="pengaturan_manual">Buka Pengaturan &gt; Aplikasi &gt; TBCare &gt; Notifikasi secara manual.</string>
+    <string name="gejala_pilih_minimal">Pilih minimal satu gejala.</string>
+    <string name="gejala_catatan_maksimal" tools:ignore="PluralsCandidate">Catatan maksimal %1$d karakter.</string>
+    <string name="gejala_terkirim_bahaya">Laporan dikirim &amp; petugas sudah diberi tahu.</string>
+    <string name="gejala_terkirim">Laporan gejala tersimpan. Terima kasih!</string>
+
+    <!-- PMO & petugas -->
+    <string name="semangat_terkirim">Pesan semangat terkirim 💚</string>
+    <string name="tanda_hubungi_dihapus">Tanda perlu dihubungi dihapus</string>
+    <string name="tanda_hubungi_dipasang">Pasien ditandai perlu dihubungi</string>
+    <string name="saringan_semua">Semua</string>
+    <string name="saringan_tinggi">Risiko Tinggi</string>
+    <string name="saringan_sedang">Risiko Sedang</string>
+    <string name="saringan_rendah">Risiko Rendah</string>
+    <string name="saringan_hubungi">Perlu Dihubungi</string>
+
+    <!-- Profil -->
+    <string name="profil_id_tb">ID TB: %1$s</string>
+    <string name="profil_pmo_untuk">PMO untuk %1$s</string>
+    <string name="profil_petugas">Petugas TB • %1$s</string>
+    <string name="profil_fase">Fase</string>
+    <string name="profil_regimen">Regimen</string>
+    <string name="profil_jam_minum">Jam minum obat</string>
+    <string name="profil_jam_wib">%1$s WIB</string>
+    <string name="profil_faskes">Faskes</string>
+    <string name="profil_pmo">PMO</string>
+    <string name="profil_nomor_hp">Nomor HP</string>
+    <string name="profil_alamat">Alamat</string>
+    <string name="profil_hubungan">Hubungan</string>
+    <string name="profil_keluarga">Keluarga</string>
+    <string name="profil_telepon">Telepon</string>
+    <string name="profil_unit">Unit</string>
+    <string name="pengingat_judul_pasien">Alarm pengingat minum obat</string>
+    <string name="pengingat_judul_lain">Notifikasi dosis terlewat</string>
+    <string name="pengingat_keterangan">Berbunyi setiap hari pukul %1$s WIB</string>
+    <string name="izin_ditolak">Izin notifikasi ditolak, jadi alarm belum dinyalakan. Nyalakan sakelar lagi untuk mengizinkan.</string>
+    <string name="izin_ditolak_permanen">Notifikasi TBCare dimatikan di pengaturan HP. Izinkan notifikasi di Pengaturan agar alarm bisa berbunyi.</string>
+    <string name="notif_penting_pasien">Bagikan progres ke PMO</string>
+    <string name="notif_penting_lain">Notifikasi gejala berbahaya</string>
 </resources>

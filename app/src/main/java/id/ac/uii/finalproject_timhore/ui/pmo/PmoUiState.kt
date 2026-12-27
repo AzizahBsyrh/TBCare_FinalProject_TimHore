@@ -1,5 +1,6 @@
 package id.ac.uii.finalproject_timhore.ui.pmo
 
+import id.ac.uii.finalproject_timhore.ui.Teks
 import id.ac.uii.finalproject_timhore.data.DayDose
 import id.ac.uii.finalproject_timhore.data.DoseStatus
 import id.ac.uii.finalproject_timhore.data.Patient
@@ -11,7 +12,9 @@ data class DashboardPmoUiState(
     val mingguan: List<DayDose> = emptyList(),
     val laporanTerbaru: SymptomReport? = null,
     val template: List<String> = emptyList(),
-    val pesanInfo: String? = null,
+    val pesanInfo: Teks? = null,
+    val memuat: Boolean = true,
+    val pesanGagal: Teks? = null,
 ) {
     val jumlahMinumMinggu: Int get() = mingguan.count { it.status == DoseStatus.DIMINUM }
     val jumlahTerlewatMinggu: Int get() = mingguan.count { it.status == DoseStatus.TERLEWAT }

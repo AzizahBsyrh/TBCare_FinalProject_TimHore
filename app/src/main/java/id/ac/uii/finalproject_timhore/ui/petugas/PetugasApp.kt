@@ -1,5 +1,8 @@
 package id.ac.uii.finalproject_timhore.ui.petugas
 
+import id.ac.uii.finalproject_timhore.ui.resourcesSaatIni
+import id.ac.uii.finalproject_timhore.ui.tampil
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
@@ -23,7 +26,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import id.ac.uii.finalproject_timhore.ui.bersama.NotifikasiViewModel
 import id.ac.uii.finalproject_timhore.ui.bersama.ProfilScreen
 import id.ac.uii.finalproject_timhore.ui.bersama.ProfilViewModel
+import id.ac.uii.finalproject_timhore.ui.components.IsiDenganStatus
 import id.ac.uii.finalproject_timhore.ui.components.TbCareScaffold
+import id.ac.uii.finalproject_timhore.ui.components.rememberPembukaTelepon
 import id.ac.uii.finalproject_timhore.ui.components.TujuanNavigasi
 import id.ac.uii.finalproject_timhore.ui.components.layarLebar
 
@@ -58,11 +63,21 @@ fun PetugasApp(
     // Pasien terpilih untuk panel kanan; String? kecil -> aman disimpan rememberSaveable.
     var idTerpilih by rememberSaveable { mutableStateOf<String?>(null) }
     val snackbar = remember { SnackbarHostState() }
+    // Membaca StateFlow dengan sadar-lifecycle: berhenti saat layar tidak terlihat (materi sesi 13).
+    val daftarState by daftarViewModel.uiState.collectAsStateWithLifecycle()
+    val keluhanState by keluhanViewModel.uiState.collectAsStateWithLifecycle()
+    val profilState by profilViewModel.uiState.collectAsStateWithLifecycle()
+    val notifikasiState by notifikasiViewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(tab) {
         notifikasiViewModel.muatUlang()
-        daftarViewModel.muatUlang()
-        keluhanViewModel.muatUlang()
+        when (tab) {
+            TAB_PASIEN -> daftarViewModel.muatUlang()
+            TAB_KELUHAN -> keluhanViewModel.muatUlang()
+        }
+    }
+    LaunchedEffect(profilState.sudahKeluar) {
+        if (profilState.sudahKeluar) onKeluar()
     }
 
     val pilihPasien: (String) -> Unit = { id ->
@@ -80,7 +95,7 @@ fun PetugasApp(
         terpilih = tab,
         onPilih = { tab = it },
         subjudul = tabPetugas[tab].second,
-        jumlahBelumDibaca = notifikasiViewModel.uiState.jumlahBelumDibaca,
+        jumlahBelumDibaca = notifikasiState.jumlahBelumDibaca,
         onBukaNotifikasi = onBukaNotifikasi,
         snackbarHostState = snackbar,
         modifier = modifier,
@@ -90,7 +105,7 @@ fun PetugasApp(
             TAB_PASIEN -> {
                 val daftar: @Composable (Modifier) -> Unit = { m ->
                     DaftarPasienScreen(
-                        uiState = daftarViewModel.uiState,
+                        uiState = daftarState,
                         onKataKunciBerubah = daftarViewModel::onKataKunciBerubah,
                         onSaringanBerubah = daftarViewModel::onSaringanBerubah,
                         onTampilanDiubah = daftarViewModel::onTampilanDiubah,
@@ -99,28 +114,35 @@ fun PetugasApp(
                         modifier = m,
                     )
                 }
-                if (!lebar.layarLebar) {
-                    daftar(isi)
-                } else {
-                    Row(isi) {
-                        daftar(Modifier.weight(1f))
-                        VerticalDivider()
-                        PanelDetail(
-                            idPasien = idTerpilih,
-                            snackbar = snackbar,
-                            onBukaChat = onBukaChat,
-                            onDataBerubah = daftarViewModel::muatUlang,
-                            modifier = Modifier.weight(1.3f).fillMaxHeight()
-                        )
+                val state = daftarState
+                IsiDenganStatus(state.memuat, state.pesanGagal, state.semuaPasien.isNotEmpty() || !state.memuat, daftarViewModel::muatUlang, isi) {
+                    if (!lebar.layarLebar) {
+                        daftar(Modifier)
+                    } else {
+                        Row {
+                            daftar(Modifier.weight(1f))
+                            VerticalDivider()
+                            PanelDetail(
+                                idPasien = idTerpilih,
+                                snackbar = snackbar,
+                                onBukaChat = onBukaChat,
+                                modifier = Modifier.weight(1.3f).fillMaxHeight()
+                            )
+                        }
                     }
                 }
             }
-            TAB_KELUHAN -> KeluhanScreen(keluhanViewModel.uiState, onPilihPasien = pilihPasien, modifier = isi)
+            TAB_KELUHAN -> {
+                val state = keluhanState
+                IsiDenganStatus(state.memuat, state.pesanGagal, state.daftar.isNotEmpty() || !state.memuat, keluhanViewModel::muatUlang, isi) {
+                    KeluhanScreen(state, onPilihPasien = pilihPasien)
+                }
+            }
             else -> ProfilScreen(
-                uiState = profilViewModel.uiState,
+                uiState = profilState,
                 onPengingatDiubah = profilViewModel::onPengingatDiubah,
                 onNotifikasiPentingDiubah = profilViewModel::onNotifikasiPentingDiubah,
-                onKeluar = onKeluar,
+                onKeluar = profilViewModel::keluar,
                 modifier = isi,
             )
         }
@@ -133,7 +155,6 @@ private fun PanelDetail(
     idPasien: String?,
     snackbar: SnackbarHostState,
     onBukaChat: (String) -> Unit,
-    onDataBerubah: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (idPasien == null) {
@@ -144,21 +165,23 @@ private fun PanelDetail(
         key = "detail-$idPasien",
         factory = DetailPasienViewModel.factory(idPasien)
     )
-    val pesanInfo = detailViewModel.uiState.pesanInfo
+    // Tidak perlu memuat ulang daftar di kiri saat tanda berubah: keduanya mengamati Flow yang sama.
+    val state by detailViewModel.uiState.collectAsStateWithLifecycle()
+    val telepon = rememberPembukaTelepon(onGagal = detailViewModel::tampilkanPesan)
+    val resources = resourcesSaatIni()
+    val pesanInfo = state.pesanInfo
     LaunchedEffect(pesanInfo) {
         if (pesanInfo != null) {
-            snackbar.showSnackbar(pesanInfo)
+            snackbar.showSnackbar(pesanInfo.tampil(resources))
             detailViewModel.onPesanInfoDitampilkan()
         }
     }
-    DetailPasienContent(
-        uiState = detailViewModel.uiState,
-        onUbahTanda = {
-            detailViewModel.ubahTandaPerluDihubungi()
-            onDataBerubah()
-        },
-        onTelepon = detailViewModel::onTelepon,
-        onKirimPesan = { onBukaChat(idPasien) },
-        modifier = modifier,
-    )
+    IsiDenganStatus(state.memuat, state.pesanGagal, state.pasien != null, detailViewModel::muatUlang, modifier) {
+        DetailPasienContent(
+            uiState = state,
+            onUbahTanda = detailViewModel::ubahTandaPerluDihubungi,
+            onTelepon = { state.pasien?.let { telepon(it.phone) } },
+            onKirimPesan = { onBukaChat(idPasien) },
+        )
+    }
 }

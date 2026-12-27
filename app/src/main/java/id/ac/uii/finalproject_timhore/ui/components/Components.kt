@@ -1,5 +1,10 @@
 package id.ac.uii.finalproject_timhore.ui.components
 
+import id.ac.uii.finalproject_timhore.ui.theme.Gerak
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -165,8 +170,14 @@ fun ProgresBulat(
     modifier: Modifier = Modifier,
     nada: Nada = Nada.AMAN,
 ) {
+    // animateFloatAsState: batang bergerak halus ke nilai baru, mis. setelah konfirmasi minum (materi sesi 25).
+    val progresAnimasi by animateFloatAsState(
+        targetValue = progres.coerceIn(0f, 1f),
+        animationSpec = tween(Gerak.sedang),
+        label = "progres",
+    )
     LinearProgressIndicator(
-        progress = { progres.coerceIn(0f, 1f) },
+        progress = { progresAnimasi },
         modifier = modifier
             .fillMaxWidth()
             .height(Jarak.kecil)
@@ -184,6 +195,9 @@ fun TrackerMingguan(hari: List<DayDose>, modifier: Modifier = Modifier) {
         hari.forEachIndexed { index, h ->
             val hariIni = index == hari.lastIndex
             val w = h.status.nada().warna()
+            // animateColorAsState: kotak hari ini berubah warna perlahan saat status berganti (materi sesi 25).
+            val warnaWadah by animateColorAsState(w.wadah, tween(Gerak.sedang), label = "wadah ${h.dayLabel}")
+            val warnaTegas by animateColorAsState(w.tegas, tween(Gerak.sedang), label = "tanda ${h.dayLabel}")
             val ikon = when {
                 h.status == DoseStatus.DIMINUM && hariIni -> Icons.Rounded.DoneAll
                 h.status == DoseStatus.DIMINUM -> Icons.Rounded.Check
@@ -199,9 +213,9 @@ fun TrackerMingguan(hari: List<DayDose>, modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .weight(1f)
                     .clip(MaterialTheme.shapes.small)
-                    .background(w.wadah)
+                    .background(warnaWadah)
                     .then(
-                        if (hariIni) Modifier.border(BorderStroke(1.5.dp, w.tegas), MaterialTheme.shapes.small)
+                        if (hariIni) Modifier.border(BorderStroke(1.5.dp, warnaTegas), MaterialTheme.shapes.small)
                         else Modifier
                     )
                     .padding(vertical = Jarak.kecil)
@@ -214,7 +228,7 @@ fun TrackerMingguan(hari: List<DayDose>, modifier: Modifier = Modifier) {
                     Modifier
                         .size(Ukuran.ikon)
                         .clip(CircleShape)
-                        .background(w.tegas),
+                        .background(warnaTegas),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(ikon, contentDescription = null, tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(Ukuran.ikonKecil))

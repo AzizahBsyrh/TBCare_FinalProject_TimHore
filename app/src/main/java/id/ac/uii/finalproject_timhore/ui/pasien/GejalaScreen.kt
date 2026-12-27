@@ -1,5 +1,7 @@
 package id.ac.uii.finalproject_timhore.ui.pasien
 
+import androidx.compose.foundation.layout.Box
+import id.ac.uii.finalproject_timhore.ui.tampil
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -122,12 +124,15 @@ fun GejalaScreen(
             }
             if (uiState.adaGejalaBahaya) {
                 item(key = "peringatan") {
-                    KotakInfo(
-                        judul = "Gejala berbahaya terdeteksi",
-                        teks = "Laporan akan ditandai merah dan langsung diteruskan ke petugas puskesmas. Segera periksakan diri ke faskes terdekat.",
-                        nada = Nada.BAHAYA,
-                        ikon = Icons.Rounded.Warning
-                    )
+                    // animateItem: peringatan muncul memudar & daftar di bawahnya bergeser halus.
+                    Box(Modifier.animateItem()) {
+                        KotakInfo(
+                            judul = "Gejala berbahaya terdeteksi",
+                            teks = "Laporan akan ditandai merah dan langsung diteruskan ke petugas puskesmas. Segera periksakan diri ke faskes terdekat.",
+                            nada = Nada.BAHAYA,
+                            ikon = Icons.Rounded.Warning
+                        )
+                    }
                 }
             }
             item(key = "kirim") {
@@ -145,7 +150,7 @@ fun GejalaScreen(
                         Text("Kirim Laporan Gejala")
                     }
                     if (uiState.pesanKesalahan != null) {
-                        Text(uiState.pesanKesalahan, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        Text(uiState.pesanKesalahan.tampil(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -228,7 +233,7 @@ private fun KartuGejala(opsi: SymptomOption, terpilih: Boolean, onUbah: () -> Un
 private val contohGejala = GejalaUiState(
     pasien = DataAwal.pasien.first(),
     opsi = DataAwal.opsiGejala,
-    riwayat = DataAwal.laporanGejala.filter { it.patientId == "p1" },
+    riwayat = DataAwal.laporanGejala().filter { it.patientId == "p1" },
 )
 
 @PreviewTbCare

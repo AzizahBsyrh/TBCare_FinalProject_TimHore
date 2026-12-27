@@ -85,11 +85,14 @@ data class SymptomOption(
 data class SymptomReport(
     val id: String,
     val patientId: String,
-    val dateLabel: String,
+    /** Waktu dibuat (epoch millis). Label tanggal adalah nilai turunan. */
+    val dibuat: Long,
     val symptoms: List<String>,
     val note: String,
     val severity: SymptomSeverity,
-)
+) {
+    val dateLabel: String get() = labelWaktu(dibuat)
+}
 
 data class ChatMessage(
     val id: String,
@@ -97,8 +100,10 @@ data class ChatMessage(
     val senderName: String,
     val senderRole: UserRole,
     val text: String,
-    val time: String,
-)
+    val dibuat: Long,
+) {
+    val time: String get() = labelJam(dibuat)
+}
 
 enum class NotificationType { DOSIS, GEJALA, PESAN, SISTEM }
 
@@ -106,10 +111,63 @@ data class AppNotification(
     val id: String,
     val title: String,
     val body: String,
-    val time: String,
+    val dibuat: Long,
     val type: NotificationType,
     val forRole: UserRole,
+    val patientId: String? = null,
     val isRead: Boolean = false,
+) {
+    val time: String get() = labelWaktu(dibuat)
+}
+
+/**
+ * Data pasien yang DISIMPAN (di Room dan Supabase).
+ * Patient di atas adalah hasil olahan: hari ke-, fase, kepatuhan, dan risiko dihitung dari
+ * ProfilPasien + catatan dosis (lihat Kepatuhan.kt), jadi tidak mungkin saling bertentangan.
+ */
+data class ProfilPasien(
+    val id: String,
+    val name: String,
+    val tbId: String,
+    val age: Int,
+    val gender: String,
+    val phone: String,
+    val address: String,
+    val puskesmas: String,
+    /** Tanggal mulai pengobatan, format yyyy-MM-dd. */
+    val tanggalMulai: String,
+    val totalDays: Int = 180,
+    val regimen: String,
+    val doseTime: String,
+    val pillStockDays: Int,
+    val lastSymptom: String,
+    val pmoName: String,
+    val needsContact: Boolean = false,
+)
+
+/** Satu dosis yang sudah diminum. Hari tanpa catatan dianggap terlewat. */
+data class CatatanDosis(
+    val id: String,
+    val pasienId: String,
+    /** yyyy-MM-dd */
+    val tanggal: String,
+    /** HH.mm */
+    val jam: String,
+    val adaFoto: Boolean = false,
+)
+
+/** Dosis hari ini milik satu pasien: jam minum + lokasi foto blister (bila ada, hanya di HP ini). */
+data class DosisHariIni(
+    val jam: String,
+    val fotoBlister: String? = null,
+)
+
+/** Pengguna yang sedang masuk. pasienId null untuk petugas. */
+data class Sesi(
+    val akunId: String,
+    val peran: UserRole,
+    val nama: String,
+    val pasienId: String?,
 )
 
 data class Contact(

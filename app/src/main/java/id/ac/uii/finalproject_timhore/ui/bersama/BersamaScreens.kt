@@ -1,5 +1,10 @@
 package id.ac.uii.finalproject_timhore.ui.bersama
 
+import id.ac.uii.finalproject_timhore.ui.teksMentah
+import androidx.compose.ui.res.stringResource
+import id.ac.uii.finalproject_timhore.ui.tampil
+import id.ac.uii.finalproject_timhore.ui.Teks
+import id.ac.uii.finalproject_timhore.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +51,7 @@ import id.ac.uii.finalproject_timhore.data.UserRole
 import id.ac.uii.finalproject_timhore.ui.components.AvatarInisial
 import id.ac.uii.finalproject_timhore.ui.components.DaftarBerpusat
 import id.ac.uii.finalproject_timhore.ui.components.JudulBagian
+import id.ac.uii.finalproject_timhore.ui.components.IsiDenganStatus
 import id.ac.uii.finalproject_timhore.ui.components.KartuBagian
 import id.ac.uii.finalproject_timhore.ui.components.KotakInfo
 import id.ac.uii.finalproject_timhore.ui.components.PilStatus
@@ -65,6 +71,7 @@ fun NotifikasiScreen(
     uiState: NotifikasiUiState,
     onTandaiSemuaDibaca: () -> Unit,
     onKembali: () -> Unit,
+    onCobaLagi: () -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -81,9 +88,17 @@ fun NotifikasiScreen(
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
-        DaftarBerpusat(Modifier.padding(padding)) {
-            if (uiState.daftar.isEmpty()) item { TeksKosong("Belum ada notifikasi.") }
-            items(uiState.daftar, key = { it.id }) { ItemNotifikasi(it) }
+        IsiDenganStatus(
+            memuat = uiState.memuat,
+            pesanGagal = uiState.pesanGagal,
+            adaData = !uiState.memuat || uiState.daftar.isNotEmpty(),
+            onCobaLagi = onCobaLagi,
+            modifier = Modifier.padding(padding),
+        ) {
+            DaftarBerpusat {
+                if (uiState.daftar.isEmpty()) item(key = "kosong") { TeksKosong("Belum ada notifikasi.") }
+                items(uiState.daftar, key = { it.id }) { Box(Modifier.animateItem()) { ItemNotifikasi(it) } }
+            }
         }
     }
 }
@@ -125,6 +140,7 @@ fun ProfilScreen(
     onNotifikasiPentingDiubah: (Boolean) -> Unit,
     onKeluar: () -> Unit,
     modifier: Modifier = Modifier,
+    onBukaPengaturan: () -> Unit = {},
 ) {
     DaftarBerpusat(modifier) {
         item(key = "kepala") {
@@ -134,7 +150,7 @@ fun ProfilScreen(
                     Spacer(Modifier.width(Jarak.sedang))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Jarak.rapat)) {
                         Text(uiState.nama, style = MaterialTheme.typography.titleLarge)
-                        Text(uiState.subjudul, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(uiState.subjudul?.tampil().orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         PilStatus(uiState.peran.label)
                     }
                 }
@@ -164,13 +180,29 @@ fun ProfilScreen(
             KartuBagian {
                 JudulBagian("Pengaturan", ikon = Icons.Rounded.Notifications)
                 Spacer(Modifier.padding(top = Jarak.kecil))
-                BarisSakelar(uiState.judulPengingat, uiState.pengingatAktif, onPengingatDiubah)
+                BarisSakelar(stringResource(uiState.judulPengingat), uiState.pengingatAktif, onPengingatDiubah, uiState.keteranganPengingat?.tampil().orEmpty())
+                // Izin ditolak: jelaskan, dan beri jalan ke Pengaturan bila dialog izin tidak akan muncul lagi.
+                uiState.teksPeringatanIzin?.let { teks ->
+                    Text(
+                        teks.tampil(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(bottom = Jarak.kecil),
+                    )
+                    if (uiState.tampilkanTombolPengaturan) {
+                        TextButton(onClick = onBukaPengaturan) { Text("Buka Pengaturan") }
+                    }
+                }
                 HorizontalDivider()
-                BarisSakelar(uiState.judulNotifikasiPenting, uiState.notifikasiPentingAktif, onNotifikasiPentingDiubah)
+                BarisSakelar(stringResource(uiState.judulNotifikasiPenting), uiState.notifikasiPentingAktif, onNotifikasiPentingDiubah)
             }
         }
         item(key = "info") {
-            KotakInfo("TBCare versi 1.0 (prototipe). Data yang tampil masih data contoh.", ikon = Icons.Rounded.Info)
+            KotakInfo(
+                "TBCare versi 1.0. Data tersimpan di HP (Room) dan disinkronkan ke server puskesmas, " +
+                    "jadi tetap bisa dibuka walau sedang tidak ada internet.",
+                ikon = Icons.Rounded.Info
+            )
         }
         item(key = "keluar") {
             // Hierarki tombol: aksi yang jarang & berisiko memakai OutlinedButton, bukan filled.
@@ -191,19 +223,19 @@ fun ProfilScreen(
 private fun BarisInfo(baris: BarisProfil, garisBawah: Boolean) {
     Row(Modifier.fillMaxWidth().padding(vertical = Jarak.kecil), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            baris.label,
+            stringResource(baris.label),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f)
         )
-        Text(baris.nilai, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1.4f))
+        Text(baris.nilai.tampil(), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1.4f))
     }
     if (garisBawah) HorizontalDivider()
 }
 
 /** Seluruh baris bisa disentuh, sakelar hanya penanda (target sentuh besar). */
 @Composable
-private fun BarisSakelar(judul: String, aktif: Boolean, onUbah: (Boolean) -> Unit) {
+private fun BarisSakelar(judul: String, aktif: Boolean, onUbah: (Boolean) -> Unit, keterangan: String = "") {
     Row(
         Modifier
             .fillMaxWidth()
@@ -212,7 +244,12 @@ private fun BarisSakelar(judul: String, aktif: Boolean, onUbah: (Boolean) -> Uni
             .padding(vertical = Jarak.kecil),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(judul, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Jarak.rapat)) {
+            Text(judul, style = MaterialTheme.typography.titleSmall)
+            if (keterangan.isNotBlank() && aktif) {
+                Text(keterangan, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         Switch(checked = aktif, onCheckedChange = null)
     }
 }
@@ -256,7 +293,7 @@ fun EdukasiScreen(uiState: EdukasiUiState, onKembali: () -> Unit) {
 private fun NotifikasiPreview() {
     FinalProject_TimHoreTheme {
         NotifikasiScreen(
-            NotifikasiUiState(DataAwal.notifikasi.filter { it.forRole == UserRole.PASIEN }),
+            NotifikasiUiState(DataAwal.notifikasi().filter { it.forRole == UserRole.PASIEN }, memuat = false),
             onTandaiSemuaDibaca = {}, onKembali = {}
         )
     }
@@ -268,9 +305,9 @@ private fun ProfilPreview() {
     FinalProject_TimHoreTheme {
         ProfilScreen(
             ProfilUiState(
-                peran = UserRole.PASIEN, nama = "Agus Santoso", subjudul = "ID TB: #TB-MLT-2023-0",
-                dataPengobatan = listOf(BarisProfil("Fase", "Fase Lanjutan"), BarisProfil("Jam minum obat", "07.00 WIB")),
-                kontak = listOf(BarisProfil("Nomor HP", "0812-3456-7890")),
+                peran = UserRole.PASIEN, nama = "Agus Santoso", subjudul = Teks(R.string.profil_id_tb, "#TB-MLT-2023-0"),
+                dataPengobatan = listOf(BarisProfil(R.string.profil_fase, teksMentah("Fase Lanjutan")), BarisProfil(R.string.profil_jam_minum, Teks(R.string.profil_jam_wib, "07.00"))),
+                kontak = listOf(BarisProfil(R.string.profil_nomor_hp, teksMentah("0812-3456-7890"))),
             ),
             onPengingatDiubah = {}, onNotifikasiPentingDiubah = {}, onKeluar = {}
         )

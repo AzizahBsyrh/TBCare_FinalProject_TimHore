@@ -1,34 +1,53 @@
 package id.ac.uii.finalproject_timhore.ui.petugas
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import id.ac.uii.finalproject_timhore.ui.Teks
+import id.ac.uii.finalproject_timhore.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import id.ac.uii.finalproject_timhore.data.TbCareRepository
+import id.ac.uii.finalproject_timhore.ui.cobaSinkronkan
 import id.ac.uii.finalproject_timhore.ui.repositoryTbCare
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 class DaftarPasienViewModel(private val repository: TbCareRepository) : ViewModel() {
 
-    var uiState by mutableStateOf(DaftarPasienUiState(semuaPasien = repository.ambilSemuaPasien()))
-        private set
+    private val _uiState = MutableStateFlow(DaftarPasienUiState())
+    val uiState: StateFlow<DaftarPasienUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            // Kata kunci, saringan, dan mode tampilan dipertahankan saat daftar berubah.
+            repository.pantauSemuaPasien().collect { pasien -> _uiState.update { it.copy(semuaPasien = pasien) } }
+        }
+        muatUlang()
+    }
 
     fun muatUlang() {
-        uiState = uiState.copy(semuaPasien = repository.ambilSemuaPasien())
+        viewModelScope.launch {
+            _uiState.update { it.copy(memuat = true, pesanGagal = null) }
+            val gagal = repository.cobaSinkronkan()
+            _uiState.update { it.copy(memuat = false, pesanGagal = gagal) }
+        }
     }
 
     fun onKataKunciBerubah(nilai: String) {
-        uiState = uiState.copy(kataKunci = nilai)
+        _uiState.update { it.copy(kataKunci = nilai) }
     }
 
     fun onSaringanBerubah(pilihan: SaringanPasien) {
-        uiState = uiState.copy(saringan = pilihan)
+        _uiState.update { it.copy(saringan = pilihan) }
     }
 
     fun onTampilanDiubah() {
-        uiState = uiState.copy(tampilanPetak = !uiState.tampilanPetak)
+        _uiState.update { it.copy(tampilanPetak = !it.tampilanPetak) }
     }
 
     companion object {
@@ -40,17 +59,25 @@ class DaftarPasienViewModel(private val repository: TbCareRepository) : ViewMode
 
 class KeluhanViewModel(private val repository: TbCareRepository) : ViewModel() {
 
-    var uiState by mutableStateOf(bacaState())
-        private set
+    private val _uiState = MutableStateFlow(KeluhanUiState())
+    val uiState: StateFlow<KeluhanUiState> = _uiState.asStateFlow()
 
-    private fun bacaState() = KeluhanUiState(
-        daftar = repository.ambilSemuaLaporanGejala().mapNotNull { laporan ->
-            repository.ambilPasien(laporan.patientId)?.let { LaporanPasien(laporan, it) }
+    init {
+        viewModelScope.launch {
+            combine(repository.pantauSemuaPasien(), repository.pantauSemuaLaporanGejala()) { pasien, laporan ->
+                val perId = pasien.associateBy { it.id }
+                laporan.mapNotNull { l -> perId[l.patientId]?.let { LaporanPasien(l, it) } }
+            }.collect { daftar -> _uiState.update { it.copy(daftar = daftar) } }
         }
-    )
+        muatUlang()
+    }
 
     fun muatUlang() {
-        uiState = bacaState()
+        viewModelScope.launch {
+            _uiState.update { it.copy(memuat = true, pesanGagal = null) }
+            val gagal = repository.cobaSinkronkan()
+            _uiState.update { it.copy(memuat = false, pesanGagal = gagal) }
+        }
     }
 
     companion object {
@@ -65,35 +92,49 @@ class DetailPasienViewModel(
     private val pasienId: String,
 ) : ViewModel() {
 
-    var uiState by mutableStateOf(bacaState())
-        private set
+    private val _uiState = MutableStateFlow(DetailPasienUiState())
+    val uiState: StateFlow<DetailPasienUiState> = _uiState.asStateFlow()
 
-    private fun bacaState(pesanInfo: String? = null) = DetailPasienUiState(
-        pasien = repository.ambilPasien(pasienId),
-        mingguan = repository.ambilTrackerMingguan(pasienId),
-        laporan = repository.ambilLaporanGejala(pasienId),
-        pesanInfo = pesanInfo,
-    )
+    init {
+        // Data dimuat sendiri dari repository berdasarkan id dari rute (materi sesi 15).
+        viewModelScope.launch {
+            combine(
+                repository.pantauPasien(pasienId),
+                repository.pantauTrackerMingguan(pasienId),
+                repository.pantauLaporanGejala(pasienId),
+            ) { pasien, mingguan, laporan -> Triple(pasien, mingguan, laporan) }
+                .collect { (pasien, mingguan, laporan) ->
+                    _uiState.update { it.copy(pasien = pasien, mingguan = mingguan, laporan = laporan) }
+                }
+        }
+        muatUlang()
+    }
 
     fun muatUlang() {
-        uiState = bacaState(uiState.pesanInfo)
+        viewModelScope.launch {
+            _uiState.update { it.copy(memuat = true, pesanGagal = null) }
+            val gagal = repository.cobaSinkronkan()
+            _uiState.update { it.copy(memuat = false, pesanGagal = gagal) }
+        }
     }
 
     fun ubahTandaPerluDihubungi() {
-        val sebelum = uiState.pasien ?: return
-        repository.ubahTandaPerluDihubungi(pasienId)
-        uiState = bacaState(
-            pesanInfo = if (sebelum.needsContact) "Tanda perlu dihubungi dihapus" else "Pasien ditandai perlu dihubungi"
-        )
+        val sebelum = _uiState.value.pasien ?: return
+        viewModelScope.launch {
+            repository.ubahTandaPerluDihubungi(pasienId)
+            _uiState.update {
+                it.copy(pesanInfo = if (sebelum.needsContact) Teks(R.string.tanda_hubungi_dihapus) else Teks(R.string.tanda_hubungi_dipasang))
+            }
+        }
     }
 
-    fun onTelepon() {
-        val pasien = uiState.pasien ?: return
-        uiState = uiState.copy(pesanInfo = "Menelepon ${pasien.phone} (demo)")
+    /** Pesan dari lapisan App, mis. aplikasi telepon tidak tersedia. */
+    fun tampilkanPesan(pesan: Teks) {
+        _uiState.update { it.copy(pesanInfo = pesan) }
     }
 
     fun onPesanInfoDitampilkan() {
-        uiState = uiState.copy(pesanInfo = null)
+        _uiState.update { it.copy(pesanInfo = null) }
     }
 
     companion object {

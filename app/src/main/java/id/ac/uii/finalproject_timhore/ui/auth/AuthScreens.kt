@@ -1,5 +1,9 @@
 package id.ac.uii.finalproject_timhore.ui.auth
 
+import androidx.compose.ui.res.stringResource
+import id.ac.uii.finalproject_timhore.ui.tampil
+import id.ac.uii.finalproject_timhore.ui.Teks
+import id.ac.uii.finalproject_timhore.R
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -37,6 +41,7 @@ import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -50,7 +55,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -66,18 +70,14 @@ import id.ac.uii.finalproject_timhore.ui.components.TbCareLogo
 import id.ac.uii.finalproject_timhore.ui.theme.FinalProject_TimHoreTheme
 import id.ac.uii.finalproject_timhore.ui.theme.Jarak
 import id.ac.uii.finalproject_timhore.ui.theme.Ukuran
-import kotlinx.coroutines.delay
 
 // ===================== Splash =====================
 
 @Composable
-fun SplashScreen(onSelesai: () -> Unit) {
-    LaunchedEffect(Unit) {
-        delay(1500)
-        onSelesai()
-    }
+fun SplashScreen(modifier: Modifier = Modifier) {
+    // Kapan pindah layar ditentukan SplashViewModel (memeriksa sesi tersimpan), bukan oleh layar ini.
     Box(
-        Modifier
+        modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.primary),
         contentAlignment = Alignment.Center
@@ -158,7 +158,7 @@ fun LoginScreen(
             OutlinedTextField(
                 value = uiState.identitas,
                 onValueChange = onIdentitasBerubah,
-                label = { Text(uiState.labelIdentitas) },
+                label = { Text(stringResource(uiState.labelIdentitas)) },
                 leadingIcon = { Icon(Icons.Rounded.Phone, contentDescription = null) },
                 singleLine = true,
                 isError = uiState.pesanKesalahan != null && uiState.identitas.isBlank(),
@@ -185,7 +185,7 @@ fun LoginScreen(
                 visualTransformation = if (uiState.tampilkanSandi) VisualTransformation.None else PasswordVisualTransformation(),
                 singleLine = true,
                 isError = uiState.pesanKesalahan != null && uiState.identitas.isNotBlank(),
-                supportingText = { Text("Mode demo: isi apa saja, minimal ${LoginViewModel.MIN_SANDI_LOGIN} karakter.") },
+                supportingText = { Text(petunjukAkunDemo(uiState.peran)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth()
@@ -193,25 +193,37 @@ fun LoginScreen(
             // Pesan kesalahan tidak "disembunyikan": ia hanya ada bila state-nya tidak null.
             if (uiState.pesanKesalahan != null) {
                 Text(
-                    uiState.pesanKesalahan,
+                    uiState.pesanKesalahan.tampil(),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(top = Jarak.rapat)
                 )
             }
-            TextButton(onClick = { }, modifier = Modifier.align(Alignment.End)) {
-                Text("Lupa kata sandi?")
-            }
+            Text(
+                "Lupa kata sandi? Hubungi petugas puskesmas untuk mengatur ulang.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = Jarak.kecil)
+            )
 
             Spacer(Modifier.height(Jarak.kecil))
             // Hierarki tombol: aksi utama memakai Button (filled).
             Button(
                 onClick = onMasuk,
+                enabled = !uiState.sedangMasuk,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = Ukuran.targetSentuh),
                 shape = MaterialTheme.shapes.medium
-            ) { Text("Masuk") }
+            ) {
+                if (uiState.sedangMasuk) {
+                    CircularProgressIndicator(Modifier.size(Jarak.besar), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(Jarak.kecil))
+                    Text("Memeriksa akun...")
+                } else {
+                    Text("Masuk")
+                }
+            }
 
             Spacer(Modifier.height(Jarak.kecil))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -220,6 +232,13 @@ fun LoginScreen(
             }
         }
     }
+}
+
+/** Akun demo yang sudah ada di server, ditampilkan agar dosen/penguji bisa langsung mencoba. */
+private fun petunjukAkunDemo(peran: UserRole): String = when (peran) {
+    UserRole.PASIEN -> "Akun demo: 081234567890, sandi 1234"
+    UserRole.PMO -> "Akun demo: 081200001111, sandi 1234"
+    UserRole.PETUGAS -> "Akun demo: rina@puskesmas.id, sandi 1234"
 }
 
 @Composable
@@ -323,7 +342,7 @@ fun RegisterScreen(
                     )
                 }
                 if (uiState.pesanKesalahan != null) {
-                    Text(uiState.pesanKesalahan, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    Text(uiState.pesanKesalahan.tampil(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
                 Button(
                     onClick = onDaftar,
@@ -332,7 +351,7 @@ fun RegisterScreen(
                         .fillMaxWidth()
                         .heightIn(min = Ukuran.targetSentuh),
                     shape = MaterialTheme.shapes.medium
-                ) { Text("Daftar") }
+                ) { Text(if (uiState.sedangMengirim) "Mendaftarkan..." else "Daftar") }
             }
         }
     }
@@ -367,7 +386,7 @@ private fun KolomIsian(
 private fun LoginPreview() {
     FinalProject_TimHoreTheme {
         LoginScreen(
-            uiState = LoginUiState(peran = UserRole.PMO, identitas = "0812", pesanKesalahan = "Kata sandi minimal 4 karakter."),
+            uiState = LoginUiState(peran = UserRole.PMO, identitas = "0812", pesanKesalahan = Teks(R.string.sandi_minimal, 4)),
             onPeranBerubah = {}, onIdentitasBerubah = {}, onKataSandiBerubah = {},
             onTampilkanSandiDiubah = {}, onMasuk = {}, onDaftar = {}
         )

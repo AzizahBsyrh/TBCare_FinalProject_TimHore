@@ -42,6 +42,7 @@ import id.ac.uii.finalproject_timhore.data.ChatMessage
 import id.ac.uii.finalproject_timhore.data.DataAwal
 import id.ac.uii.finalproject_timhore.data.UserRole
 import id.ac.uii.finalproject_timhore.ui.components.AvatarInisial
+import id.ac.uii.finalproject_timhore.ui.components.IsiDenganStatus
 import id.ac.uii.finalproject_timhore.ui.components.PreviewTbCare
 import id.ac.uii.finalproject_timhore.ui.components.TeksKosong
 import id.ac.uii.finalproject_timhore.ui.theme.FinalProject_TimHoreTheme
@@ -75,7 +76,9 @@ fun ChatContent(
                 verticalArrangement = Arrangement.spacedBy(Jarak.kecil)
             ) {
                 items(uiState.pesan, key = { it.id }) { pesan ->
-                    GelembungPesan(pesan, milikSaya = pesan.senderRole == uiState.peranSaya)
+                    Box(Modifier.animateItem()) {
+                        GelembungPesan(pesan, milikSaya = pesan.senderRole == uiState.peranSaya)
+                    }
                 }
             }
         }
@@ -86,7 +89,7 @@ fun ChatContent(
                 contentPadding = PaddingValues(horizontal = Jarak.sedang),
                 horizontalArrangement = Arrangement.spacedBy(Jarak.kecil)
             ) {
-                items(uiState.template) { template ->
+                items(uiState.template, key = { it }) { template ->
                     AssistChip(onClick = { onTemplateDipilih(template) }, label = { Text(template) })
                 }
             }
@@ -170,6 +173,7 @@ fun ChatScreen(
     onTemplateDipilih: (String) -> Unit,
     onKirim: () -> Unit,
     onKembali: () -> Unit,
+    onCobaLagi: () -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -192,7 +196,15 @@ fun ChatScreen(
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
-        ChatContent(uiState, onDrafBerubah, onTemplateDipilih, onKirim, Modifier.padding(padding))
+        IsiDenganStatus(
+            memuat = uiState.memuat,
+            pesanGagal = uiState.pesanGagal,
+            adaData = uiState.pasien != null,
+            onCobaLagi = onCobaLagi,
+            modifier = Modifier.padding(padding),
+        ) {
+            ChatContent(uiState, onDrafBerubah, onTemplateDipilih, onKirim)
+        }
     }
 }
 
@@ -204,9 +216,10 @@ private fun ChatPreview() {
             uiState = ChatUiState(
                 pasien = DataAwal.pasien.first(),
                 peranSaya = UserRole.PMO,
-                pesan = DataAwal.pesan.filter { it.patientId == "p1" },
+                pesan = DataAwal.pesan().filter { it.patientId == "p1" },
                 template = DataAwal.templatePesan,
-                draf = "Semangat ya!"
+                draf = "Semangat ya!",
+                memuat = false,
             ),
             onDrafBerubah = {}, onTemplateDipilih = {}, onKirim = {}
         )
